@@ -1,0 +1,54 @@
+#include <Servo.h>
+
+const byte SERVO_PIN = 9;
+const byte TRIG_PIN = 7;
+const byte ECHO_PIN = 6;
+const int MIN_ANGLE = 15;
+const int MAX_ANGLE = 165;
+const int STEP_ANGLE = 5;
+
+Servo scanner;
+int angle = MIN_ANGLE;
+int direction = STEP_ANGLE;
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  digitalWrite(TRIG_PIN, LOW);
+  scanner.attach(SERVO_PIN);
+  scanner.write(angle);
+  Serial.begin(9600);
+  Serial.println("JARVIS radar scanner online");
+  Serial.println("Angle (deg), distance (cm)");
+}
+
+void loop() {
+  scanner.write(angle);
+  delay(60); // Allow the servo to settle before taking a reading.
+
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  unsigned long echoTime = pulseIn(ECHO_PIN, HIGH, 25000UL);
+  Serial.print(angle);
+  Serial.print(", ");
+  if (echoTime == 0) {
+    Serial.println("no echo");
+  } else {
+    float distanceCm = echoTime * 0.0343f / 2.0f;
+    Serial.print(distanceCm, 1);
+    Serial.println(" cm");
+    if (distanceCm < 100.0f) {
+      Serial.println("  OBJECT DETECTED");
+    }
+  }
+
+  angle += direction;
+  if (angle >= MAX_ANGLE || angle <= MIN_ANGLE) {
+    direction = -direction;
+    angle = constrain(angle, MIN_ANGLE, MAX_ANGLE);
+  }
+}
